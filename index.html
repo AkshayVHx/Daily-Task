@@ -65,7 +65,7 @@ body.locked #entry,body.locked .bar,body.locked #stats,body.locked #list,body.vi
     </div>
     <div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="primary" id="login">Log in</button><span id="lmsg" style="color:var(--todo);font-size:.85rem"></span></div>
   </div>
-  <div id="who"><span id="whoTxt"></span><button id="logout">Log out</button><button id="upl" style="display:none">Upload my old browser notes</button><span id="gmsg"></span></div>
+  <div id="who"><span id="whoTxt"></span><button id="ologin">Owner login</button><button id="logout" style="display:none">Log out</button><button id="upl" style="display:none">Upload my old browser notes</button><span id="gmsg"></span></div>
 
   <div class="card" id="entry">
     <div class="row">
@@ -101,8 +101,8 @@ body.locked #entry,body.locked .bar,body.locked #stats,body.locked #list,body.vi
 
 <script>
 /* ===== FIREBASE SETUP: paste your values here (see steps) ===== */
-window.FIREBASE_CONFIG={apiKey:"AIzaSy...",authDomain:"daily-notes-1234.firebaseapp.com",projectId:"daily-notes-1234",storageBucket:"",messagingSenderId:"",appId:"1:123456789:web:abc123"};
-window.OWNER_EMAIL="yourname@gmail.com"; /* only this login can add/edit notes; use lowercase */
+window.FIREBASE_CONFIG={apiKey:"AIzaSyCwJ_A_CnOumH5zW0reNruqhl5gzeneJPY",authDomain:"daily-task-e21f8.firebaseapp.com",projectId:"daily-task-e21f8",storageBucket:"daily-task-e21f8.firebasestorage.app",messagingSenderId:"750887223337",appId:"1:750887223337:web:179743116749cc889d5c38"};
+window.OWNER_EMAIL="akshay9072765871@gmail.com"; /* only this login can add/edit notes; use lowercase */
 /* ================================================================ */
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -228,10 +228,12 @@ window.OWNER_EMAIL="yourname@gmail.com"; /* only this login can add/edit notes; 
   function localNotes(){try{var r=localStorage.getItem(KEY),a=r?JSON.parse(r):[];return Array.isArray(a)?a:[]}catch(e){return []}}
   function startCloud(){
     firebase.initializeApp(CFG);fdb=firebase.firestore();var auth=firebase.auth();
-    document.body.classList.add("locked");$("auth").style.display="";
+    isOwner=false;document.body.classList.add("viewer");$("v").value="all";
+    $("who").style.display="flex";$("whoTxt").textContent="Public view (read only)";
     function doLogin(){var em=$("em").value.trim(),pw=$("pw").value;$("lmsg").textContent="";if(!em||!pw){$("lmsg").textContent="Enter email and password";return}
       auth.signInWithEmailAndPassword(em,pw).catch(function(e){$("lmsg").textContent="Login failed: "+(e.code||e.message)})}
     $("login").onclick=doLogin;$("pw").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});
+    $("ologin").onclick=function(){$("auth").style.display=$("auth").style.display==="none"?"":"none"};
     $("logout").onclick=function(){auth.signOut()};
     $("upl").onclick=function(){
       var a=localNotes();if(!a.length)return;
@@ -239,18 +241,17 @@ window.OWNER_EMAIL="yourname@gmail.com"; /* only this login can add/edit notes; 
         .then(function(){flash("Old notes uploaded");$("upl").style.display="none"})
         .catch(function(e){flash("Upload failed: "+(e.code||e.message),true)});
     };
+    fdb.collection("notes").onSnapshot(function(snap){tasks=snap.docs.map(function(d){return d.data()});render()},
+      function(e){flash("Cannot load notes: "+(e.code||e.message),true)});
     auth.onAuthStateChanged(function(u){
-      if(unsub){unsub();unsub=null}
-      tasks=[];render();
-      if(!u){document.body.classList.add("locked");$("auth").style.display="";$("who").style.display="none";return}
-      isOwner=!!OWNER&&(u.email||"").toLowerCase()===OWNER;
-      document.body.classList.remove("locked");document.body.classList.toggle("viewer",!isOwner);
-      $("auth").style.display="none";$("who").style.display="flex";
-      $("whoTxt").textContent=(u.email||"")+" · "+(isOwner?"Owner (can edit)":"Viewer (read only)");
+      isOwner=!!u&&!!OWNER&&(u.email||"").toLowerCase()===OWNER;
+      document.body.classList.toggle("viewer",!isOwner);
+      $("auth").style.display="none";
+      $("ologin").style.display=u?"none":"";$("logout").style.display=u?"":"none";
+      $("whoTxt").textContent=isOwner?((u.email||"")+" · Owner (can edit)"):"Public view (read only)";
       $("upl").style.display=isOwner&&localNotes().length?"":"none";
-      if(!isOwner)$("v").value="all";
-      unsub=fdb.collection("notes").onSnapshot(function(snap){tasks=snap.docs.map(function(d){return d.data()});render()},
-        function(e){flash("Cannot load notes: "+(e.code||e.message),true)});
+      $("v").value=isOwner?"day":"all";
+      render();
     });
   }
   $("d").value=today();grow();
@@ -259,3 +260,4 @@ window.OWNER_EMAIL="yourname@gmail.com"; /* only this login can add/edit notes; 
 </script>
 </body>
 </html>
+
