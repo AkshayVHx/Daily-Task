@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.5rem;margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
@@ -19,7 +19,8 @@ h1{font-size:1.5rem;margin:0 0 4px}
 label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
 input,select,textarea,button{font:inherit;color:var(--text)}
 input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
-textarea{min-height:84px;resize:vertical}
+textarea#n{min-height:60vh;font-size:1.1rem;line-height:32px;padding:8px 16px;resize:vertical;border-radius:10px;background-color:var(--card);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);background-attachment:local}
+#t{font-size:1.05rem}
 .f{flex:1 1 150px}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
@@ -30,7 +31,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
 .task+.task{margin-top:0}
 .body{flex:1;min-width:0}
 .title{font-weight:600;word-break:break-word}
-.note{white-space:pre-wrap;word-break:break-word;color:var(--muted);margin-top:2px}
+.note{white-space:pre-wrap;word-break:break-word;color:var(--text);font-size:1rem;margin-top:2px}
 .meta{font-size:.78rem;color:var(--muted);margin-top:6px}
 .st{width:auto;padding:4px 8px;font-size:.85rem;font-weight:600}
 .st.todo{color:var(--todo)}.st.prog{color:var(--prog)}.st.done{color:var(--done)}
@@ -51,7 +52,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
       <div class="f"><label for="s">Status</label>
         <select id="s"><option value="todo">To do</option><option value="prog">In progress</option><option value="done">Done</option></select></div>
     </div>
-    <div style="margin-top:10px"><label for="n">Notes / update</label><textarea id="n" placeholder="What did you do? Any blockers or next steps?"></textarea></div>
+    <div style="margin-top:10px"><label for="n">Notes / update</label><textarea id="n" rows="18" placeholder="What did you do? Any blockers or next steps?"></textarea></div>
     <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
       <button class="primary" id="add">Add note</button><span id="msg"></span>
     </div>
@@ -133,7 +134,10 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
     function fallback(){var a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){flash("Copy not available",true)}document.body.removeChild(a)}
   };
 
-  load();$("d").value=today();render();
+  function grow(){var n=$("n");n.style.height="auto";n.style.height=Math.max(Math.round(window.innerHeight*0.6),n.scrollHeight+4)+"px"}
+  $("n").addEventListener("input",grow);
+  $("add").addEventListener("click",function(){setTimeout(grow,0)});
+  load();$("d").value=today();render();grow();
 })();
 </script>
 </body>
