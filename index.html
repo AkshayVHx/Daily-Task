@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daily Task Notes</title>
+<title>Daily Work &amp; Learning Log</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#6b7280;--line:#e3e6ec;--accent:#2f6fed;--todo:#b45309;--prog:#2f6fed;--done:#15803d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1d222b;--text:#e8ebf1;--muted:#9aa3b2;--line:#2c3340;--accent:#6d9bff;--todo:#f0b45a;--prog:#6d9bff;--done:#5fd08a;color-scheme:dark}}
@@ -33,36 +33,56 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
 .title{font-weight:600;word-break:break-word}
 .note{white-space:pre-wrap;word-break:break-word;color:var(--text);font-size:1rem;margin-top:2px}
 .meta{font-size:.78rem;color:var(--muted);margin-top:6px}
-.st{width:auto;padding:4px 8px;font-size:.85rem;font-weight:600}
-.st.todo{color:var(--todo)}.st.prog{color:var(--prog)}.st.done{color:var(--done)}
+.day{font-weight:700;margin:18px 0 8px;color:var(--accent)}
+.lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
 .del{border:none;background:none;color:var(--muted);padding:4px 8px}
 .empty{text-align:center;color:var(--muted);padding:28px 8px}
+.pad{position:relative}
+textarea#n{display:block}
+canvas#cv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;border-radius:10px}
+canvas#cv.on{pointer-events:auto;cursor:crosshair;touch-action:none}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#tl{display:none;gap:8px;align-items:center;flex-wrap:wrap}
+.tools button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.drawimg{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px;background:#fff}
+.padv{position:relative;font-size:1.1rem;line-height:32px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px)}
+.padv .note{margin:0;font-size:inherit;line-height:inherit}
+.padv .ov{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);pointer-events:none}
 #msg{font-size:.85rem;color:var(--done);min-height:1.2em}
 </style>
 </head>
 <body>
 <main>
-  <h1>Daily Task Notes</h1>
-  <p class="sub">Log what you worked on each day and keep your notes up to date.</p>
+  <h1>Daily Work &amp; Learning Log</h1>
+  <p class="sub">Write what you completed today and what you learned, so you can revise it later and show your progress.</p>
 
   <div class="card">
     <div class="row">
-      <div class="f" style="flex:2 1 220px"><label for="t">Task / activity</label><input id="t" maxlength="120" placeholder="e.g. Fix login page bug"></div>
-      <div class="f"><label for="c">Category</label><input id="c" maxlength="40" placeholder="e.g. Development"></div>
-      <div class="f"><label for="s">Status</label>
-        <select id="s"><option value="todo">To do</option><option value="prog">In progress</option><option value="done">Done</option></select></div>
+      <div class="f" style="flex:2 1 220px"><label for="t">Task completed today</label><input id="t" maxlength="160" placeholder="e.g. Built the login page"></div>
+      <div class="f"><label for="c">Category (optional)</label><input id="c" maxlength="40" placeholder="e.g. Development"></div>
     </div>
-    <div style="margin-top:10px"><label for="n">Notes / update</label><textarea id="n" rows="18" placeholder="What did you do? Any blockers or next steps?"></textarea></div>
-    <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
-      <button class="primary" id="add">Add note</button><span id="msg"></span>
+    <div style="margin-top:10px"><label for="n">Notes</label><div class="pad" id="pad"><textarea id="n" rows="18" placeholder="Write your notes here... type any symbol with your keyboard, or tap Draw to draw on the notes."></textarea><canvas id="cv" width="1000" height="600"></canvas></div></div>
+    <div class="tools"><button type="button" id="drawToggle">✏️ Draw on notes</button>
+      <div id="tl">
+        <button type="button" id="pen" class="on">✏️ Pen</button>
+        <button type="button" id="eraser">🧽 Eraser</button>
+        <input type="color" id="col" value="#2f6fed" title="Colour" style="width:46px;height:36px;padding:2px">
+        <input type="range" id="size" min="1" max="30" value="4" title="Size" style="width:120px">
+        <button type="button" id="undo">↩ Undo</button>
+        <button type="button" id="clr">🗑 Clear drawing</button>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="primary" id="add">Save note</button><button id="cancel" style="display:none">Cancel edit</button><span id="msg"></span>
     </div>
   </div>
 
   <div class="bar">
-    <div><label for="d">Date</label><input type="date" id="d"></div>
+    <div><label for="v">Show</label><select id="v"><option value="day">One day</option><option value="all">All days</option></select></div>
+    <div id="dw"><label for="d">Date</label><input type="date" id="d"></div>
     <div><label for="q">Search</label><input id="q" placeholder="Search notes"></div>
     <button id="today">Today</button>
-    <button id="copy">Copy day report</button>
+    <button id="copy">Copy report</button>
   </div>
   <div class="stats" id="stats"></div>
   <div id="list"></div>
@@ -70,73 +90,108 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
 
 <script>
 (function(){
-  var KEY="dailyTaskNotes.v1", tasks=[];
+  var KEY="dailyTaskNotes.v1", tasks=[], editId=null;
   var $=function(id){return document.getElementById(id)};
-  var LABEL={todo:"To do",prog:"In progress",done:"Done"};
 
   function load(){try{var r=localStorage.getItem(KEY);tasks=r?JSON.parse(r):[]}catch(e){tasks=[]}if(!Array.isArray(tasks))tasks=[]}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){flash("Could not save in this browser",true)}}
   function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
   function flash(t,bad){var m=$("msg");m.textContent=t;m.style.color=bad?"var(--todo)":"var(--done)";setTimeout(function(){m.textContent=""},2200)}
   function nice(d){var p=d.split("-");return new Date(p[0],p[1]-1,p[2]).toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+  function grow(){var n=$("n");n.style.height="auto";n.style.height=Math.max(Math.round(window.innerHeight*0.6),n.scrollHeight+4)+"px"}
 
   function visible(){
-    var d=$("d").value,q=$("q").value.trim().toLowerCase();
+    var all=$("v").value==="all",d=$("d").value,q=$("q").value.trim().toLowerCase();
     return tasks.filter(function(t){
-      if(t.date!==d)return false;
+      if(!all&&t.date!==d)return false;
       return !q||(t.title+" "+t.cat+" "+t.note).toLowerCase().indexOf(q)>-1;
-    });
+    }).sort(function(a,b){return a.date===b.date?b.updated-a.updated:(a.date<b.date?1:-1)});
   }
 
   function render(){
-    var items=visible(),list=$("list");
+    var items=visible(),list=$("list"),all=$("v").value==="all";
+    $("dw").style.display=all?"none":"";
     list.textContent="";
-    var all=tasks.filter(function(t){return t.date===$("d").value});
-    var counts={todo:0,prog:0,done:0};all.forEach(function(t){counts[t.status]++});
+    var days={};tasks.forEach(function(t){days[t.date]=1});
     $("stats").textContent="";
-    [["Total",all.length],["To do",counts.todo],["In progress",counts.prog],["Done",counts.done]].forEach(function(x){
+    [["Notes shown",items.length],["Total notes",tasks.length],["Days logged",Object.keys(days).length]].forEach(function(x){
       var c=document.createElement("span");c.className="chip";c.textContent=x[0]+": "+x[1];$("stats").appendChild(c)});
-    if(!items.length){var e=document.createElement("div");e.className="card empty";e.textContent="No notes for "+nice($("d").value)+" yet.";list.appendChild(e);return}
+    if(!items.length){var e=document.createElement("div");e.className="card empty";e.textContent=all?"No notes yet.":"No notes for "+nice($("d").value)+" yet.";list.appendChild(e);return}
+    var last="";
     items.forEach(function(t){
+      if(all&&t.date!==last){var h=document.createElement("div");h.className="day";h.textContent=nice(t.date);list.appendChild(h);last=t.date}
       var card=document.createElement("div");card.className="card task";
       var b=document.createElement("div");b.className="body";
+      var l1=document.createElement("div");l1.className="lbl";l1.style.marginTop="0";l1.textContent="Task completed";b.appendChild(l1);
       var ti=document.createElement("div");ti.className="title";ti.textContent=t.title;b.appendChild(ti);
-      if(t.note){var n=document.createElement("div");n.className="note";n.textContent=t.note;b.appendChild(n)}
+      if(t.note||t.drawH){var l2=document.createElement("div");l2.className="lbl";l2.textContent="Notes";b.appendChild(l2);
+        var n=document.createElement("div");n.className="note";n.textContent=t.note||"";
+        if(t.drawH&&String(t.draw).indexOf("data:image/")===0){var bx=document.createElement("div");bx.className="padv";bx.style.aspectRatio="1000 / "+t.drawH;bx.appendChild(n);var ov=document.createElement("img");ov.className="ov";ov.alt="Drawing";ov.src=t.draw;bx.appendChild(ov);b.appendChild(bx)}else b.appendChild(n)}
+      if(t.draw&&!t.drawH&&String(t.draw).indexOf("data:image/")===0){var l3=document.createElement("div");l3.className="lbl";l3.textContent="Drawing";b.appendChild(l3);var im=document.createElement("img");im.className="drawimg";im.alt="Drawing";im.src=t.draw;b.appendChild(im)}
       var m=document.createElement("div");m.className="meta";
       m.textContent=(t.cat?t.cat+" · ":"")+"Updated "+new Date(t.updated).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
       b.appendChild(m);
-      var sel=document.createElement("select");sel.className="st "+t.status;
-      Object.keys(LABEL).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=LABEL[k];if(k===t.status)o.selected=true;sel.appendChild(o)});
-      sel.onchange=function(){t.status=sel.value;t.updated=Date.now();save();render()};
+      var ed=document.createElement("button");ed.className="del";ed.textContent="✎ Edit";
+      ed.onclick=function(){editId=t.id;$("t").value=t.title;$("c").value=t.cat||"";$("n").value=t.note||"";$("add").textContent="Save changes";$("cancel").style.display="";loadDraw(t.draw,t.drawH);grow();window.scrollTo({top:0,behavior:"smooth"});$("t").focus()};
       var del=document.createElement("button");del.className="del";del.textContent="✕";del.title="Delete";
       del.onclick=function(){if(confirm("Delete this note?")){tasks=tasks.filter(function(x){return x.id!==t.id});save();render()}};
-      var side=document.createElement("div");side.style.cssText="display:flex;flex-direction:column;align-items:flex-end;gap:4px";
-      side.appendChild(sel);side.appendChild(del);
-      card.appendChild(b);card.appendChild(side);list.appendChild(card);
+      var side=document.createElement("div");side.style.cssText="display:flex;gap:6px;margin-top:4px";
+      side.appendChild(ed);side.appendChild(del);
+      b.appendChild(side);card.appendChild(b);list.appendChild(card);
     });
   }
 
+  function resetForm(){editId=null;$("t").value="";$("c").value="";$("n").value="";$("add").textContent="Save note";$("cancel").style.display="none";clearDraw(true);grow()}
+
   $("add").onclick=function(){
     var title=$("t").value.trim();
-    if(!title){flash("Please enter a task",true);$("t").focus();return}
-    tasks.unshift({id:Date.now()+Math.random().toString(36).slice(2,6),date:$("d").value,title:title,cat:$("c").value.trim(),status:$("s").value,note:$("n").value.trim(),updated:Date.now()});
-    save();$("t").value="";$("n").value="";flash("Note added");render();
+    if(!title){flash("Please write the task you completed",true);$("t").focus();return}
+    if(editId){
+      var t=tasks.filter(function(x){return x.id===editId})[0];
+      if(t){t.title=title;t.cat=$("c").value.trim();t.note=$("n").value.trim();var dd=getDraw();if(dd||t.drawH){t.draw=dd;t.drawH=dd?cv.height:0}t.updated=Date.now()}
+      save();resetForm();flash("Changes saved");render();return;
+    }
+    var dd=getDraw();tasks.unshift({id:Date.now()+Math.random().toString(36).slice(2,6),date:$("d").value||today(),title:title,cat:$("c").value.trim(),note:$("n").value.trim(),draw:dd,drawH:dd?cv.height:0,updated:Date.now()});
+    save();resetForm();flash("Note saved");render();
   };
-  $("today").onclick=function(){$("d").value=today();render()};
-  $("d").onchange=render;$("q").oninput=render;
+  $("cancel").onclick=function(){resetForm()};
+  $("today").onclick=function(){$("v").value="day";$("d").value=today();render()};
+  $("d").onchange=render;$("q").oninput=render;$("v").onchange=render;
   $("copy").onclick=function(){
-    var d=$("d").value,items=tasks.filter(function(t){return t.date===d});
+    var items=visible();
     if(!items.length){flash("Nothing to copy",true);return}
-    var txt="Daily report – "+nice(d)+"\n\n"+items.map(function(t,i){
-      return (i+1)+". "+t.title+(t.cat?" ["+t.cat+"]":"")+" – "+LABEL[t.status]+(t.note?"\n   "+t.note.replace(/\n/g,"\n   "):"")}).join("\n");
+    var last="",txt="Daily work & learning report\n";
+    items.forEach(function(t,i){
+      if(t.date!==last){txt+="\n"+nice(t.date)+"\n";last=t.date}
+      txt+="- Task: "+t.title+(t.cat?" ["+t.cat+"]":"")+(t.note?"\n  Notes: "+t.note.replace(/\n/g,"\n  "):"")+(t.draw?"\n  [Drawing attached]":"")+"\n";
+    });
     function ok(){flash("Report copied")}
-    try{navigator.clipboard.writeText(txt).then(ok,function(){fallback()})}catch(e){fallback()}
     function fallback(){var a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){flash("Copy not available",true)}document.body.removeChild(a)}
+    try{navigator.clipboard.writeText(txt).then(ok,fallback)}catch(e){fallback()}
   };
 
-  function grow(){var n=$("n");n.style.height="auto";n.style.height=Math.max(Math.round(window.innerHeight*0.6),n.scrollHeight+4)+"px"}
+  /* ---- drawing on the notes ---- */
+  var cv=$("cv"),cx=cv.getContext("2d"),pad=$("pad"),stack=[],down=false,erase=false,lx=0,ly=0;
+  function setMode(on){cv.classList.toggle("on",on);$("tl").style.display=on?"flex":"none";$("drawToggle").textContent=on?"⌨ Back to typing":"✏️ Draw on notes";if(!on)down=false}
+  function sync(){var w=pad.clientWidth,h=pad.clientHeight;if(!w||!h)return;var lh=Math.round(h*1000/w);if(lh===cv.height)return;var t=document.createElement("canvas");t.width=1000;t.height=cv.height;t.getContext("2d").drawImage(cv,0,0);cv.height=lh;cx.drawImage(t,0,0);stack=[]}
+  function hasInk(){var d=cx.getImageData(0,0,cv.width,cv.height).data;for(var i=3;i<d.length;i+=4)if(d[i])return true;return false}
+  function getDraw(){try{return hasInk()?cv.toDataURL("image/png"):""}catch(e){return ""}}
+  function clearDraw(reset){cx.clearRect(0,0,cv.width,cv.height);stack=[];if(reset){setMode(false);$("n").style.minHeight=""}}
+  function loadDraw(src,h){clearDraw(true);if(!src||String(src).indexOf("data:image/")!==0||!h)return;var im=new Image();im.onload=function(){$("n").style.minHeight=Math.ceil(h*pad.clientWidth/1000)+"px";grow();sync();cx.drawImage(im,0,0)};im.src=src}
+  function pos(e){var r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+  function stroke(x,y){cx.lineCap="round";cx.lineJoin="round";cx.globalCompositeOperation=erase?"destination-out":"source-over";cx.strokeStyle=$("col").value;cx.lineWidth=erase?$("size").value*3:+$("size").value;cx.beginPath();cx.moveTo(lx,ly);cx.lineTo(x+0.01,y);cx.stroke();lx=x;ly=y}
+  cv.addEventListener("pointerdown",function(e){e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}if(stack.length>15)stack.shift();stack.push(cx.getImageData(0,0,cv.width,cv.height));down=true;var p=pos(e);lx=p[0];ly=p[1];stroke(lx,ly)});
+  cv.addEventListener("pointermove",function(e){if(!down)return;var p=pos(e);stroke(p[0],p[1])});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){cv.addEventListener(ev,function(){down=false})});
+  $("drawToggle").onclick=function(){setMode(!cv.classList.contains("on"))};
+  $("pen").onclick=function(){erase=false;$("pen").classList.add("on");$("eraser").classList.remove("on")};
+  $("eraser").onclick=function(){erase=true;$("eraser").classList.add("on");$("pen").classList.remove("on")};
+  $("undo").onclick=function(){var p=stack.pop();if(p)cx.putImageData(p,0,0)};
+  $("clr").onclick=function(){if(stack.length>15)stack.shift();stack.push(cx.getImageData(0,0,cv.width,cv.height));cx.clearRect(0,0,cv.width,cv.height);flash("Drawing cleared (Undo brings it back)")};
+  if(window.ResizeObserver)new ResizeObserver(sync).observe(pad);
+  window.addEventListener("resize",sync);setTimeout(sync,0);
+
   $("n").addEventListener("input",grow);
-  $("add").addEventListener("click",function(){setTimeout(grow,0)});
   load();$("d").value=today();render();grow();
 })();
 </script>
