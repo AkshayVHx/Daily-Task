@@ -47,6 +47,7 @@ canvas#cv.on{pointer-events:auto;cursor:crosshair;touch-action:none}
 .tools button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .drawimg{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px;background:#fff}
 .padv{position:relative;font-size:1.1rem;line-height:32px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px)}
+.note a{color:var(--accent);text-decoration:underline;word-break:break-all}
 .padv .note{margin:0;font-size:inherit;line-height:inherit}
 .padv .ov{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);pointer-events:none}
 .hidden{display:none!important}
@@ -245,6 +246,18 @@ await loadViewerAccess();
 };
 
 /* ===== NOTES ===== */
+function linkify(el,text){
+const re=/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;let last=0,m;
+while((m=re.exec(text))){
+let url=m[0],trail="";
+const tm=url.match(/[.,;:!?)\]]+$/);if(tm){trail=tm[0];url=url.slice(0,-trail.length)}
+if(m.index>last)el.appendChild(document.createTextNode(text.slice(last,m.index)));
+const a=document.createElement("a");a.href=/^https?:/i.test(url)?url:"https://"+url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=url;el.appendChild(a);
+if(trail)el.appendChild(document.createTextNode(trail));
+last=m.index+m[0].length;
+}
+if(last<text.length)el.appendChild(document.createTextNode(text.slice(last)));
+}
 async function loadNotes(ownerId){
 let q=sb.from("daily_notes").select("*");
 if(ownerId)q=q.eq("user_id",ownerId);
@@ -278,7 +291,7 @@ const l1=document.createElement("div");l1.className="lbl";l1.style.marginTop="0"
 const ti=document.createElement("div");ti.className="title";ti.textContent=t.title;b.appendChild(ti);
 if(t.note||t.drawH){
 const l2=document.createElement("div");l2.className="lbl";l2.textContent="Notes";b.appendChild(l2);
-const n=document.createElement("div");n.className="note";n.textContent=t.note||"";
+const n=document.createElement("div");n.className="note";linkify(n,t.note||"");
 if(t.drawH&&String(t.draw).startsWith("data:image/")){
 const bx=document.createElement("div");bx.className="padv";bx.style.aspectRatio=`1000 / ${t.drawH}`;bx.appendChild(n);
 const ov=document.createElement("img");ov.className="ov";ov.alt="Drawing";ov.src=t.draw;bx.appendChild(ov);b.appendChild(bx);
@@ -395,4 +408,3 @@ if(PUBID)startPublic(PUBID);
 </script>
 </body>
 </html>
-
