@@ -1,926 +1,398 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Daily Work &amp; Learning Log</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg: #f6f7f9;
-      --card: #fff;
-      --text: #1d2330;
-      --muted: #6b7280;
-      --line: #e3e6ec;
-      --accent: #2f6fed;
-      --todo: #b45309;
-      --prog: #2f6fed;
-      --done: #15803d;
-      color-scheme: light;
-      box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #14171d;
-        --card: #1d222b;
-        --text: #e8ebf1;
-        --muted: #9aa3b2;
-        --line: #2c3340;
-        --accent: #6d9bff;
-        --todo: #f0b45a;
-        --prog: #6d9bff;
-        --done: #5fd08a;
-        color-scheme: dark;
-      }
-    }
-    :root[data-theme="dark"] {
-      --bg: #14171d;
-      --card: #1d222b;
-      --text: #e8ebf1;
-      --muted: #9aa3b2;
-      --line: #2c3340;
-      --accent: #6d9bff;
-      --todo: #f0b45a;
-      --prog: #6d9bff;
-      --done: #5fd08a;
-      color-scheme: dark;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
-    main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
-    h1 { font-size: 1.5rem; margin: 0 0 4px; }
-    .sub { color: var(--muted); margin: 0 0 18px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .between { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
-    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea, button { font: inherit; color: var(--text); }
-    input, select, textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    textarea#n {
-      min-height: 60vh;
-      font-size: 1.1rem;
-      line-height: 32px;
-      padding: 8px 16px;
-      resize: vertical;
-      border-radius: 10px;
-      background-color: var(--card);
-      background-image: repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 31px,
-        var(--line) 31px,
-        var(--line) 32px
-      );
-      background-attachment: local;
-    }
-    #t { font-size: 1.05rem; }
-    .f { flex: 1 1 180px; }
-    button {
-      cursor: pointer;
-      border: 1px solid var(--line);
-      background: var(--card);
-      border-radius: 8px;
-      padding: 8px 14px;
-    }
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: 600;
-    }
-    button.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    .bar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 14px; }
-    .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .chip {
-      border: 1px solid var(--line);
-      background: var(--card);
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: .85rem;
-    }
-    .task { display: flex; gap: 12px; align-items: flex-start; }
-    .body { flex: 1; min-width: 0; }
-    .title { font-weight: 600; word-break: break-word; }
-    .note { white-space: pre-wrap; word-break: break-word; color: var(--text); font-size: 1rem; margin-top: 2px; }
-    .meta { font-size: .78rem; color: var(--muted); margin-top: 6px; }
-    .day { font-weight: 700; margin: 18px 0 8px; color: var(--accent); }
-    .lbl { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 8px; }
-    .del { border: none; background: none; color: var(--muted); padding: 4px 8px; }
-    .empty { text-align: center; color: var(--muted); padding: 28px 8px; }
-    .pad { position: relative; }
-    textarea#n { display: block; }
-    canvas#cv {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      border-radius: 10px;
-    }
-    canvas#cv.on { pointer-events: auto; cursor: crosshair; touch-action: none; }
-    .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-    #tl { display: none; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .tools button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .drawimg { max-width: 100%; border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; background: #fff; }
-    .padv {
-      position: relative;
-      font-size: 1.1rem;
-      line-height: 32px;
-      padding: 8px 16px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background-image: repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 31px,
-        var(--line) 31px,
-        var(--line) 32px
-      );
-    }
-    .padv .note { margin: 0; font-size: inherit; line-height: inherit; }
-    .padv .ov {
-      position: absolute;
-      left: -1px;
-      top: -1px;
-      width: calc(100% + 2px);
-      height: calc(100% + 2px);
-      pointer-events: none;
-    }
-    .hidden { display: none !important; }
-    #msg, #authMsg, #viewerMsg { font-size: .85rem; min-height: 1.2em; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Work &amp; Learning Log</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#6b7280;--line:#e3e6ec;--accent:#2f6fed;--todo:#b45309;--prog:#2f6fed;--done:#15803d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1d222b;--text:#e8ebf1;--muted:#9aa3b2;--line:#2c3340;--accent:#6d9bff;--todo:#f0b45a;--prog:#6d9bff;--done:#5fd08a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171d;--card:#1d222b;--text:#e8ebf1;--muted:#9aa3b2;--line:#2c3340;--accent:#6d9bff;--todo:#f0b45a;--prog:#6d9bff;--done:#5fd08a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.between{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+input,select,textarea,button{font:inherit;color:var(--text)}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+textarea#n{display:block;min-height:60vh;font-size:1.1rem;line-height:32px;padding:8px 16px;resize:vertical;border-radius:10px;background-color:var(--card);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);background-attachment:local}
+#t{font-size:1.05rem}
+.f{flex:1 1 180px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
+button.primary,button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{font-weight:600}
+.bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:.85rem}
+.task{display:flex;gap:12px;align-items:flex-start}
+.body{flex:1;min-width:0}
+.title{font-weight:600;word-break:break-word}
+.note{white-space:pre-wrap;word-break:break-word;color:var(--text);font-size:1rem;margin-top:2px}
+.meta{font-size:.78rem;color:var(--muted);margin-top:6px}
+.day{font-weight:700;margin:18px 0 8px;color:var(--accent)}
+.lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
+.del{border:none;background:none;color:var(--muted);padding:4px 8px}
+.empty{text-align:center;color:var(--muted);padding:28px 8px}
+.pad{position:relative}
+canvas#cv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;border-radius:10px}
+canvas#cv.on{pointer-events:auto;cursor:crosshair;touch-action:none}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#tl{display:none;gap:8px;align-items:center;flex-wrap:wrap}
+.tools button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.drawimg{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:4px;background:#fff}
+.padv{position:relative;font-size:1.1rem;line-height:32px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px)}
+.padv .note{margin:0;font-size:inherit;line-height:inherit}
+.padv .ov{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);pointer-events:none}
+.hidden{display:none!important}
+#msg,#authMsg,#viewerMsg,#shareMsg{font-size:.85rem;min-height:1.2em}
+</style>
 </head>
 <body>
 <main>
-  <h1>Daily Work &amp; Learning Log</h1>
-  <p class="sub">Create your account, log your daily tasks privately under your name, and grant viewer access when needed.</p>
+<h1>Daily Work &amp; Learning Log</h1>
+<p class="sub">Log your daily tasks and notes. Share them with a link or with specific people.</p>
 
-  <!-- AUTH CARD -->
-  <div id="authCard" class="card">
-    <div style="display:flex;gap:8px;margin-bottom:12px;">
-      <button type="button" id="tabLogin" class="active">Log in</button>
-      <button type="button" id="tabSignup">Create account</button>
-    </div>
-    <form id="authForm">
-      <div id="signupNameGroup" class="hidden" style="margin-bottom:10px;">
-        <label for="fullName">Your Name (tasks save under this name)</label>
-        <input id="fullName" type="text" placeholder="enter your name" />
-      </div>
-      <div class="row">
-        <div class="f">
-          <label for="em">Email</label>
-          <input id="em" type="email" required autocomplete="username" placeholder="you@example.com" />
-        </div>
-        <div class="f">
-          <label for="pw">Password</label>
-          <input id="pw" type="password" required minlength="6" autocomplete="current-password" placeholder="Min 6 characters" />
-        </div>
-      </div>
-      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <button class="primary" id="authSubmit" type="submit">Log in</button>
-        <span id="authMsg" style="color:var(--todo);"></span>
-      </div>
-    </form>
-  </div>
+<div id="pubBanner" class="card between hidden"><span id="pubTxt"></span><a id="pubLogin" href="#">Owner login</a></div>
 
-  <!-- SIGNED-IN WORKSPACE -->
-  <div id="workspace" class="hidden">
-    <div class="card between">
-      <div class="row" style="align-items:center;">
-        <span class="chip">Signed in: <strong id="whoName"></strong></span>
-        <span class="chip" id="whoEmail"></span>
-      </div>
-      <div class="row">
-        <button type="button" id="toggleViewerBtn">Viewer access</button>
-        <button type="button" id="logoutBtn">Log out</button>
-      </div>
-    </div>
+<div id="authCard" class="card">
+<div style="display:flex;gap:8px;margin-bottom:12px">
+<button type="button" id="tabLogin" class="active">Log in</button>
+<button type="button" id="tabSignup">Create account</button>
+</div>
+<form id="authForm">
+<div id="signupNameGroup" class="hidden" style="margin-bottom:10px">
+<label for="fullName">Your Name (tasks save under this name)</label>
+<input id="fullName" type="text" placeholder="enter your name">
+</div>
+<div class="row">
+<div class="f"><label for="em">Email</label><input id="em" type="email" required autocomplete="username" placeholder="you@example.com"></div>
+<div class="f"><label for="pw">Password</label><input id="pw" type="password" required minlength="6" autocomplete="current-password" placeholder="Min 6 characters"></div>
+</div>
+<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<button class="primary" id="authSubmit" type="submit">Log in</button>
+<span id="authMsg" style="color:var(--todo)"></span>
+</div>
+</form>
+</div>
 
-    <!-- VIEWER SHARING PANEL -->
-    <div id="viewerPanel" class="card hidden">
-      <div class="between" style="margin-bottom:8px;">
-        <strong>Viewer Access Settings</strong>
-        <span style="font-size:.82rem;color:var(--muted);">Viewers only have read access to your notes.</span>
-      </div>
-      <form id="grantViewerForm" class="row">
-        <div class="f">
-          <input id="viewerEmailInput" type="email" required placeholder="Viewer email (e.g., Enter viewer email address)" />
-        </div>
-        <button class="primary" type="submit">Grant viewer access</button>
-      </form>
-      <div id="viewerMsg" style="color:var(--done);margin-top:6px;"></div>
-      <div id="viewerList" class="row" style="margin-top:8px;"></div>
-    </div>
+<div id="workspace" class="hidden">
+<div class="card between" id="signedBar">
+<div class="row" style="align-items:center">
+<span class="chip">Signed in: <strong id="whoName"></strong></span>
+<span class="chip" id="whoEmail"></span>
+</div>
+<div class="row">
+<button type="button" id="toggleViewerBtn">Share / Viewer access</button>
+<button type="button" id="logoutBtn">Log out</button>
+</div>
+</div>
 
-    <!-- NOTE ENTRY CARD -->
-    <div class="card" id="entry">
-      <div class="row">
-        <div class="f" style="flex:2 1 220px;">
-          <label for="t">Task completed today</label>
-          <input id="t" maxlength="160" placeholder="e.g. Built the login page" />
-        </div>
-        <div class="f">
-          <label for="c">Category (optional)</label>
-          <input id="c" maxlength="40" placeholder="e.g. Development" />
-        </div>
-        <div style="min-width:155px;">
-          <label for="noteDateInput">Entry date</label>
-          <input id="noteDateInput" type="date" />
-        </div>
-      </div>
+<div id="viewerPanel" class="card hidden">
+<div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)">
+<strong>Public link</strong>
+<span style="font-size:.82rem;color:var(--muted)"> Anyone with the link can read your notes, no login needed.</span>
+<div class="row" style="margin-top:8px"><button type="button" id="shareToggle">Turn on public link</button></div>
+<div id="shareBox" class="row hidden" style="margin-top:8px">
+<div class="f"><input id="shareLink" readonly></div>
+<button type="button" id="shareCopy">Copy link</button>
+</div>
+<div id="shareMsg" style="margin-top:6px"></div>
+</div>
+<div class="between" style="margin-bottom:8px">
+<strong>Viewer Access Settings</strong>
+<span style="font-size:.82rem;color:var(--muted)">These people log in and see your notes read only.</span>
+</div>
+<form id="grantViewerForm" class="row">
+<div class="f"><input id="viewerEmailInput" type="email" required placeholder="Viewer email address"></div>
+<button class="primary" type="submit">Grant viewer access</button>
+</form>
+<div id="viewerMsg" style="color:var(--done);margin-top:6px"></div>
+<div id="viewerList" class="row" style="margin-top:8px"></div>
+</div>
 
-      <div style="margin-top:10px;">
-        <label for="n">Notes</label>
-        <div class="pad" id="pad">
-          <textarea id="n" rows="18" placeholder="Write your notes here... type any symbol with your keyboard, or tap Draw to draw on the notes."></textarea>
-          <canvas id="cv" width="1000" height="600"></canvas>
-        </div>
-      </div>
+<div class="card" id="entry">
+<div class="row">
+<div class="f" style="flex:2 1 220px"><label for="t">Task completed today</label><input id="t" maxlength="160" placeholder="e.g. Built the login page"></div>
+<div class="f"><label for="c">Category (optional)</label><input id="c" maxlength="40" placeholder="e.g. Development"></div>
+<div style="min-width:155px"><label for="noteDateInput">Entry date</label><input id="noteDateInput" type="date"></div>
+</div>
+<div style="margin-top:10px">
+<label for="n">Notes</label>
+<div class="pad" id="pad">
+<textarea id="n" rows="18" placeholder="Write your notes here... type any symbol with your keyboard, or tap Draw to draw on the notes."></textarea>
+<canvas id="cv" width="1000" height="600"></canvas>
+</div>
+</div>
+<div class="tools">
+<button type="button" id="drawToggle">✏️ Draw on notes</button>
+<div id="tl">
+<button type="button" id="pen" class="on">✏️ Pen</button>
+<button type="button" id="eraser">🧽 Eraser</button>
+<input type="color" id="col" value="#2f6fed" title="Colour" style="width:46px;height:36px;padding:2px">
+<input type="range" id="size" min="1" max="30" value="4" title="Size" style="width:120px">
+<button type="button" id="undo">↩ Undo</button>
+<button type="button" id="clr">🗑 Clear drawing</button>
+</div>
+</div>
+<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<button class="primary" id="add" type="button">Save note</button>
+<button id="cancel" type="button" style="display:none">Cancel edit</button>
+<span id="msg" style="color:var(--done)"></span>
+</div>
+</div>
 
-      <div class="tools">
-        <button type="button" id="drawToggle">✏️ Draw on notes</button>
-        <div id="tl">
-          <button type="button" id="pen" class="on">✏️ Pen</button>
-          <button type="button" id="eraser">🧽 Eraser</button>
-          <input type="color" id="col" value="#2f6fed" title="Colour" style="width:46px;height:36px;padding:2px" />
-          <input type="range" id="size" min="1" max="30" value="4" title="Size" style="width:120px" />
-          <button type="button" id="undo">↩ Undo</button>
-          <button type="button" id="clr">🗑 Clear drawing</button>
-        </div>
-      </div>
-
-      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <button class="primary" id="add" type="button">Save note</button>
-        <button id="cancel" type="button" style="display:none;">Cancel edit</button>
-        <span id="msg" style="color:var(--done);"></span>
-      </div>
-    </div>
-
-    <!-- FILTER & REPORT BAR -->
-    <div class="bar">
-      <div style="min-width:190px;flex:1 1 200px;">
-        <label for="workspaceSelect">Viewing workspace</label>
-        <select id="workspaceSelect"></select>
-      </div>
-      <div>
-        <label for="v">Show</label>
-        <select id="v">
-          <option value="day">One day</option>
-          <option value="all">All days</option>
-        </select>
-      </div>
-      <div id="dw"><label for="d">Date</label><input type="date" id="d" /></div>
-      <div><label for="q">Search</label><input id="q" placeholder="Search notes" /></div>
-      <button type="button" id="today">Today</button>
-      <button type="button" id="copy">Copy report</button>
-    </div>
-
-    <div class="stats" id="stats"></div>
-    <div id="list"></div>
-  </div>
+<div class="bar">
+<div id="wsWrap" style="min-width:190px;flex:1 1 200px"><label for="workspaceSelect">Viewing workspace</label><select id="workspaceSelect"></select></div>
+<div><label for="v">Show</label><select id="v"><option value="day">One day</option><option value="all">All days</option></select></div>
+<div id="dw"><label for="d">Date</label><input type="date" id="d"></div>
+<div><label for="q">Search</label><input id="q" placeholder="Search notes"></div>
+<button type="button" id="today">Today</button>
+<button type="button" id="copy">Copy report</button>
+</div>
+<div class="stats" id="stats"></div>
+<div id="list"></div>
+</div>
 </main>
 
 <script>
-(function () {
-  // ===== SUPABASE CONFIGURATION =====
-  const SUPABASE_URL = "https://kyvbowiwllqbntthlazu.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_QiyrU19r6u09z15cGMV1zA_lP2nGbpl";
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-  const $ = (id) => document.getElementById(id);
-
-  let authMode = "login";
-  let currentUser = null;
-  let currentProfile = null;
-  let notes = [];
-  let editId = null;
-
-  function today() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  }
-
-  function flash(text, bad) {
-    const m = $("msg");
-    m.textContent = text;
-    m.style.color = bad ? "var(--todo)" : "var(--done)";
-    setTimeout(() => { m.textContent = ""; }, 2600);
-  }
-
-  function nice(d) {
-    const p = String(d || "").split("-");
-    if (p.length !== 3) return d || "";
-    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, {
-      weekday: "long", day: "numeric", month: "long", year: "numeric"
-    });
-  }
-
-  function grow() {
-    const n = $("n");
-    n.style.height = "auto";
-    n.style.height = Math.max(Math.round(window.innerHeight * 0.6), n.scrollHeight + 4) + "px";
-  }
-
-  // ===== AUTHENTICATION =====
-  $("tabLogin").onclick = () => {
-    authMode = "login";
-    $("tabLogin").classList.add("active");
-    $("tabSignup").classList.remove("active");
-    $("signupNameGroup").classList.add("hidden");
-    $("authSubmit").textContent = "Log in";
-    $("authMsg").textContent = "";
-  };
-
-  $("tabSignup").onclick = () => {
-    authMode = "signup";
-    $("tabSignup").classList.add("active");
-    $("tabLogin").classList.remove("active");
-    $("signupNameGroup").classList.remove("hidden");
-    $("authSubmit").textContent = "Create account";
-    $("authMsg").textContent = "";
-  };
-
-  $("authForm").onsubmit = async (e) => {
-    e.preventDefault();
-    $("authMsg").textContent = "";
-    const email = $("em").value.trim().toLowerCase();
-    const password = $("pw").value;
-    const fullName = $("fullName").value.trim();
-
-    if (authMode === "signup") {
-      if (!fullName) {
-        $("authMsg").textContent = "Please enter your name.";
-        return;
-      }
-      const { error } = await sb.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName } }
-      });
-      if (error) {
-        $("authMsg").textContent = error.message;
-      }
-    } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) {
-        $("authMsg").textContent = error.message;
-      }
-    }
-  };
-
-  $("logoutBtn").onclick = async () => {
-    await sb.auth.signOut();
-  };
-
-  $("toggleViewerBtn").onclick = () => {
-    $("viewerPanel").classList.toggle("hidden");
-  };
-
-  // ===== VIEWER PERMISSIONS & WORKSPACE =====
-  async function loadViewerAccess() {
-    const { data, error } = await sb
-      .from("viewer_access")
-      .select("*")
-      .order("created_at", { ascending: true });
-
-    if (error) return;
-
-    const myEmail = (currentProfile?.email || currentUser.email || "").toLowerCase();
-    const myViewers = (data || []).filter((r) => r.owner_id === currentUser.id);
-    const sharedWithMe = (data || []).filter(
-      (r) => r.owner_id !== currentUser.id && String(r.viewer_email || "").toLowerCase() === myEmail
-    );
-
-    $("viewerList").innerHTML = "";
-    if (!myViewers.length) {
-      $("viewerList").innerHTML = `<span style="font-size:.84rem;color:var(--muted);">No external viewers granted yet. Your notes are private to you.</span>`;
-    } else {
-      myViewers.forEach((v) => {
-        const chip = document.createElement("span");
-        chip.className = "chip";
-        chip.innerHTML = `${v.viewer_email} <button type="button" style="border:none;background:none;padding:0 4px;color:var(--todo);" title="Revoke">✕</button>`;
-        chip.querySelector("button").onclick = async () => {
-          await sb.from("viewer_access").delete().eq("id", v.id);
-          await loadViewerAccess();
-        };
-        $("viewerList").appendChild(chip);
-      });
-    }
-
-    const prev = $("workspaceSelect").value || currentUser.id;
-    const options = [
-      { id: currentUser.id, label: `${currentProfile?.full_name || "My Workspace"} (My Notes)` },
-      ...sharedWithMe.map((s) => ({
-        id: s.owner_id,
-        label: `${s.owner_name} (${s.owner_email}) — View Only`
-      }))
-    ];
-
-    $("workspaceSelect").innerHTML = options
-      .map((o) => `<option value="${o.id}">${o.label}</option>`)
-      .join("");
-    $("workspaceSelect").value = options.some((o) => o.id === prev) ? prev : currentUser.id;
-    updateEntryVisibility();
-  }
-
-  function updateEntryVisibility() {
-    const isOwnWorkspace = $("workspaceSelect").value === currentUser.id;
-    $("entry").classList.toggle("hidden", !isOwnWorkspace);
-  }
-
-  $("grantViewerForm").onsubmit = async (e) => {
-    e.preventDefault();
-    $("viewerMsg").textContent = "";
-    const viewerEmail = $("viewerEmailInput").value.trim().toLowerCase();
-    const myEmail = (currentProfile?.email || currentUser.email || "").toLowerCase();
-
-    if (!viewerEmail || viewerEmail === myEmail) {
-      $("viewerMsg").style.color = "var(--todo)";
-      $("viewerMsg").textContent = "Enter a different email address.";
-      return;
-    }
-
-    const { error } = await sb.from("viewer_access").insert({
-      owner_id: currentUser.id,
-      owner_name: currentProfile?.full_name || myEmail.split("@")[0],
-      owner_email: myEmail,
-      viewer_email: viewerEmail
-    });
-
-    if (error) {
-      $("viewerMsg").style.color = "var(--todo)";
-      $("viewerMsg").textContent = error.message;
-      return;
-    }
-
-    $("viewerEmailInput").value = "";
-    $("viewerMsg").style.color = "var(--done)";
-    $("viewerMsg").textContent = `Viewer access granted to ${viewerEmail}.`;
-    await loadViewerAccess();
-  };
-
-  // ===== NOTES CRUD =====
-  async function loadNotes() {
-    const { data, error } = await sb
-      .from("daily_notes")
-      .select("*")
-      .order("note_date", { ascending: false })
-      .order("updated_at", { ascending: false });
-
-    if (error) {
-      flash("Could not load notes: " + error.message, true);
-      return;
-    }
-    notes = (data || []).map((row) => ({
-      id: row.id,
-      userId: row.user_id,
-      authorName: row.author_name,
-      authorEmail: row.author_email,
-      date: row.note_date,
-      title: row.task_completed,
-      cat: row.category || "",
-      note: row.notes_text || "",
-      draw: row.drawing_data || "",
-      drawH: row.drawing_height || 0,
-      updated: new Date(row.updated_at || row.created_at || Date.now()).getTime()
-    }));
-    render();
-  }
-
-  function visible() {
-    const selectedOwner = $("workspaceSelect").value || currentUser.id;
-    const all = $("v").value === "all";
-    const d = $("d").value;
-    const q = $("q").value.trim().toLowerCase();
-
-    return notes.filter((t) => {
-      if (t.userId !== selectedOwner) return false;
-      if (!all && t.date !== d) return false;
-      return !q || (t.title + " " + t.cat + " " + t.note + " " + t.authorName).toLowerCase().includes(q);
-    });
-  }
-
-  function render() {
-    if (!currentUser) return;
-    const selectedOwner = $("workspaceSelect").value || currentUser.id;
-    const ownerNotes = notes.filter((t) => t.userId === selectedOwner);
-    const items = visible();
-    const list = $("list");
-    const all = $("v").value === "all";
-
-    $("dw").style.display = all ? "none" : "";
-    list.textContent = "";
-
-    const days = {};
-    ownerNotes.forEach((t) => { days[t.date] = 1; });
-
-    $("stats").textContent = "";
-    [["Notes shown", items.length], ["Total notes", ownerNotes.length], ["Days logged", Object.keys(days).length]].forEach((x) => {
-      const c = document.createElement("span");
-      c.className = "chip";
-      c.textContent = `${x[0]}: ${x[1]}`;
-      $("stats").appendChild(c);
-    });
-
-    if (!items.length) {
-      const e = document.createElement("div");
-      e.className = "card empty";
-      e.textContent = all ? "No notes yet." : `No notes for ${nice($("d").value)} yet.`;
-      list.appendChild(e);
-      return;
-    }
-
-    let last = "";
-    items.forEach((t) => {
-      if (all && t.date !== last) {
-        const h = document.createElement("div");
-        h.className = "day";
-        h.textContent = nice(t.date);
-        list.appendChild(h);
-        last = t.date;
-      }
-
-      const card = document.createElement("div");
-      card.className = "card task";
-      const b = document.createElement("div");
-      b.className = "body";
-
-      const l1 = document.createElement("div");
-      l1.className = "lbl";
-      l1.style.marginTop = "0";
-      l1.textContent = `Task completed · ${t.authorName}`;
-      b.appendChild(l1);
-
-      const ti = document.createElement("div");
-      ti.className = "title";
-      ti.textContent = t.title;
-      b.appendChild(ti);
-
-      if (t.note || t.drawH) {
-        const l2 = document.createElement("div");
-        l2.className = "lbl";
-        l2.textContent = "Notes";
-        b.appendChild(l2);
-
-        const n = document.createElement("div");
-        n.className = "note";
-        n.textContent = t.note || "";
-
-        if (t.drawH && String(t.draw).startsWith("data:image/")) {
-          const bx = document.createElement("div");
-          bx.className = "padv";
-          bx.style.aspectRatio = `1000 / ${t.drawH}`;
-          bx.appendChild(n);
-          const ov = document.createElement("img");
-          ov.className = "ov";
-          ov.alt = "Drawing";
-          ov.src = t.draw;
-          bx.appendChild(ov);
-          b.appendChild(bx);
-        } else {
-          b.appendChild(n);
-        }
-      }
-
-      if (t.draw && !t.drawH && String(t.draw).startsWith("data:image/")) {
-        const l3 = document.createElement("div");
-        l3.className = "lbl";
-        l3.textContent = "Drawing";
-        b.appendChild(l3);
-        const im = document.createElement("img");
-        im.className = "drawimg";
-        im.alt = "Drawing";
-        im.src = t.draw;
-        b.appendChild(im);
-      }
-
-      const m = document.createElement("div");
-      m.className = "meta";
-      m.textContent = (t.cat ? `${t.cat} · ` : "") + "Updated " + new Date(t.updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      b.appendChild(m);
-
-      if (t.userId === currentUser.id) {
-        const ed = document.createElement("button");
-        ed.className = "del";
-        ed.textContent = "✎ Edit";
-        ed.onclick = () => {
-          editId = t.id;
-          $("t").value = t.title;
-          $("c").value = t.cat || "";
-          $("noteDateInput").value = t.date;
-          $("n").value = t.note || "";
-          $("add").textContent = "Save changes";
-          $("cancel").style.display = "";
-          loadDraw(t.draw, t.drawH);
-          grow();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          $("t").focus();
-        };
-
-        const del = document.createElement("button");
-        del.className = "del";
-        del.textContent = "✕";
-        del.title = "Delete";
-        del.onclick = async () => {
-          if (!confirm("Delete this note?")) return;
-          const { error } = await sb.from("daily_notes").delete().eq("id", t.id).eq("user_id", currentUser.id);
-          if (error) {
-            flash("Could not delete: " + error.message, true);
-            return;
-          }
-          await loadNotes();
-          flash("Note deleted");
-        };
-
-        const side = document.createElement("div");
-        side.style.cssText = "display:flex;gap:6px;margin-top:4px";
-        side.appendChild(ed);
-        side.appendChild(del);
-        b.appendChild(side);
-      }
-
-      card.appendChild(b);
-      list.appendChild(card);
-    });
-  }
-
-  function resetForm() {
-    editId = null;
-    $("t").value = "";
-    $("c").value = "";
-    $("noteDateInput").value = today();
-    $("n").value = "";
-    $("add").textContent = "Save note";
-    $("cancel").style.display = "none";
-    clearDraw(true);
-    grow();
-  }
-
-  $("add").onclick = async () => {
-    const title = $("t").value.trim();
-    if (!title) {
-      flash("Please write the task you completed", true);
-      $("t").focus();
-      return;
-    }
-
-    const cat = $("c").value.trim();
-    const noteBody = $("n").value.trim();
-    const entryDate = $("noteDateInput").value || today();
-    const dd = getDraw();
-    const drawHeight = dd ? cv.height : 0;
-    const authorName = currentProfile?.full_name || currentUser.email.split("@")[0];
-    const authorEmail = (currentProfile?.email || currentUser.email).toLowerCase();
-
-    if (editId) {
-      const payload = {
-        note_date: entryDate,
-        task_completed: title,
-        category: cat,
-        notes_text: noteBody,
-        author_name: authorName,
-        updated_at: new Date().toISOString()
-      };
-      if (dd) {
-        payload.drawing_data = dd;
-        payload.drawing_height = drawHeight;
-      }
-
-      const { error } = await sb
-        .from("daily_notes")
-        .update(payload)
-        .eq("id", editId)
-        .eq("user_id", currentUser.id);
-
-      if (error) {
-        flash("Could not save changes: " + error.message, true);
-        return;
-      }
-      resetForm();
-      await loadNotes();
-      flash("Changes saved");
-      return;
-    }
-
-    const { error } = await sb.from("daily_notes").insert({
-      user_id: currentUser.id,
-      author_name: authorName,
-      author_email: authorEmail,
-      note_date: entryDate,
-      task_completed: title,
-      category: cat,
-      notes_text: noteBody,
-      drawing_data: dd || null,
-      drawing_height: drawHeight || null
-    });
-
-    if (error) {
-      flash("Could not save note: " + error.message, true);
-      return;
-    }
-
-    resetForm();
-    await loadNotes();
-    flash("Note saved");
-  };
-
-  $("cancel").onclick = resetForm;
-  $("workspaceSelect").onchange = () => {
-    updateEntryVisibility();
-    render();
-  };
-  $("today").onclick = () => {
-    $("v").value = "day";
-    $("d").value = today();
-    render();
-  };
-  $("d").onchange = render;
-  $("q").oninput = render;
-  $("v").onchange = render;
-
-  $("copy").onclick = () => {
-    const items = visible();
-    if (!items.length) {
-      flash("Nothing to copy", true);
-      return;
-    }
-    let last = "";
-    let txt = "Daily work & learning report\n";
-    items.forEach((t) => {
-      if (t.date !== last) {
-        txt += `\n${nice(t.date)}\n`;
-        last = t.date;
-      }
-      txt += `- [${t.authorName}] Task: ${t.title}` + (t.cat ? ` [${t.cat}]` : "") +
-        (t.note ? `\n  Notes: ${t.note.replace(/\n/g, "\n  ")}` : "") +
-        (t.draw ? "\n  [Drawing attached]" : "") + "\n";
-    });
-    navigator.clipboard.writeText(txt).then(() => flash("Report copied"), () => flash("Copy not available", true));
-  };
-
-  // ===== DRAWING ON NOTES =====
-  const cv = $("cv"), cx = cv.getContext("2d"), pad = $("pad");
-  let stack = [], down = false, erase = false, lx = 0, ly = 0;
-
-  function setMode(on) {
-    cv.classList.toggle("on", on);
-    $("tl").style.display = on ? "flex" : "none";
-    $("drawToggle").textContent = on ? "⌨ Back to typing" : "✏️ Draw on notes";
-    if (!on) down = false;
-  }
-
-  function sync() {
-    const w = pad.clientWidth, h = pad.clientHeight;
-    if (!w || !h) return;
-    const lh = Math.round(h * 1000 / w);
-    if (lh === cv.height) return;
-    const tmp = document.createElement("canvas");
-    tmp.width = 1000;
-    tmp.height = cv.height;
-    tmp.getContext("2d").drawImage(cv, 0, 0);
-    cv.height = lh;
-    cx.drawImage(tmp, 0, 0);
-    stack = [];
-  }
-
-  function hasInk() {
-    const d = cx.getImageData(0, 0, cv.width, cv.height).data;
-    for (let i = 3; i < d.length; i += 4) if (d[i]) return true;
-    return false;
-  }
-
-  function getDraw() {
-    try { return hasInk() ? cv.toDataURL("image/png") : ""; } catch (e) { return ""; }
-  }
-
-  function clearDraw(reset) {
-    cx.clearRect(0, 0, cv.width, cv.height);
-    stack = [];
-    if (reset) {
-      setMode(false);
-      $("n").style.minHeight = "";
-    }
-  }
-
-  function loadDraw(src, h) {
-    clearDraw(true);
-    if (!src || !String(src).startsWith("data:image/") || !h) return;
-    const im = new Image();
-    im.onload = () => {
-      $("n").style.minHeight = Math.ceil(h * pad.clientWidth / 1000) + "px";
-      grow();
-      sync();
-      cx.drawImage(im, 0, 0);
-    };
-    im.src = src;
-  }
-
-  function pos(e) {
-    const r = cv.getBoundingClientRect();
-    return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height];
-  }
-
-  function stroke(x, y) {
-    cx.lineCap = "round";
-    cx.lineJoin = "round";
-    cx.globalCompositeOperation = erase ? "destination-out" : "source-over";
-    cx.strokeStyle = $("col").value;
-    cx.lineWidth = erase ? $("size").value * 3 : +$("size").value;
-    cx.beginPath();
-    cx.moveTo(lx, ly);
-    cx.lineTo(x + 0.01, y);
-    cx.stroke();
-    lx = x;
-    ly = y;
-  }
-
-  cv.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-    if (stack.length > 15) stack.shift();
-    stack.push(cx.getImageData(0, 0, cv.width, cv.height));
-    down = true;
-    const p = pos(e);
-    lx = p[0]; ly = p[1];
-    stroke(lx, ly);
-  });
-  cv.addEventListener("pointermove", (e) => { if (down) { const p = pos(e); stroke(p[0], p[1]); } });
-  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => cv.addEventListener(ev, () => { down = false; }));
-
-  $("drawToggle").onclick = () => setMode(!cv.classList.contains("on"));
-  $("pen").onclick = () => { erase = false; $("pen").classList.add("on"); $("eraser").classList.remove("on"); };
-  $("eraser").onclick = () => { erase = true; $("eraser").classList.add("on"); $("pen").classList.remove("on"); };
-  $("undo").onclick = () => { const p = stack.pop(); if (p) cx.putImageData(p, 0, 0); };
-  $("clr").onclick = () => {
-    if (stack.length > 15) stack.shift();
-    stack.push(cx.getImageData(0, 0, cv.width, cv.height));
-    cx.clearRect(0, 0, cv.width, cv.height);
-    flash("Drawing cleared (Undo brings it back)");
-  };
-
-  if (window.ResizeObserver) new ResizeObserver(sync).observe(pad);
-  window.addEventListener("resize", sync);
-  setTimeout(sync, 0);
-  $("n").addEventListener("input", grow);
-
-  $("d").value = today();
-  $("noteDateInput").value = today();
-  grow();
-
-  sb.auth.onAuthStateChange(async (_event, session) => {
-    if (session?.user) {
-      currentUser = session.user;
-      const { data: prof } = await sb
-        .from("profiles")
-        .select("*")
-        .eq("id", currentUser.id)
-        .maybeSingle();
-
-      currentProfile = prof || {
-        id: currentUser.id,
-        email: currentUser.email.toLowerCase(),
-        full_name: currentUser.user_metadata?.full_name || currentUser.email.split("@")[0]
-      };
-
-      $("whoName").textContent = currentProfile.full_name;
-      $("whoEmail").textContent = currentProfile.email;
-      $("authCard").classList.add("hidden");
-      $("workspace").classList.remove("hidden");
-      await Promise.all([loadViewerAccess(), loadNotes()]);
-    } else {
-      currentUser = null;
-      currentProfile = null;
-      notes = [];
-      $("workspace").classList.add("hidden");
-      $("authCard").classList.remove("hidden");
-    }
-  });
+(function(){
+const SUPABASE_URL="https://kyvbowiwllqbntthlazu.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_QiyrU19r6u09z15cGMV1zA_lP2nGbpl";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=(id)=>document.getElementById(id);
+const PUBRAW=(new URLSearchParams(location.search).get("view")||"").toLowerCase();
+const PUBID=/^[0-9a-f-]{36}$/.test(PUBRAW)?PUBRAW:"";
+
+let authMode="login",currentUser=null,currentProfile=null,notes=[],editId=null;
+
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function flash(text,bad){const m=$("msg");m.textContent=text;m.style.color=bad?"var(--todo)":"var(--done)";setTimeout(()=>{m.textContent=""},2600)}
+function nice(d){const p=String(d||"").split("-");if(p.length!==3)return d||"";return new Date(p[0],p[1]-1,p[2]).toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function grow(){const n=$("n");n.style.height="auto";n.style.height=Math.max(Math.round(window.innerHeight*0.6),n.scrollHeight+4)+"px"}
+
+/* ===== AUTH ===== */
+$("tabLogin").onclick=()=>{authMode="login";$("tabLogin").classList.add("active");$("tabSignup").classList.remove("active");$("signupNameGroup").classList.add("hidden");$("authSubmit").textContent="Log in";$("authMsg").textContent=""};
+$("tabSignup").onclick=()=>{authMode="signup";$("tabSignup").classList.add("active");$("tabLogin").classList.remove("active");$("signupNameGroup").classList.remove("hidden");$("authSubmit").textContent="Create account";$("authMsg").textContent=""};
+$("authForm").onsubmit=async(e)=>{
+e.preventDefault();$("authMsg").textContent="";
+const email=$("em").value.trim().toLowerCase(),password=$("pw").value,fullName=$("fullName").value.trim();
+if(authMode==="signup"){
+if(!fullName){$("authMsg").textContent="Please enter your name.";return}
+const{error}=await sb.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+if(error)$("authMsg").textContent=error.message;
+}else{
+const{error}=await sb.auth.signInWithPassword({email,password});
+if(error)$("authMsg").textContent=error.message;
+}};
+$("logoutBtn").onclick=async()=>{await sb.auth.signOut()};
+$("toggleViewerBtn").onclick=()=>{$("viewerPanel").classList.toggle("hidden")};
+
+/* ===== PUBLIC LINK (owner side) ===== */
+function shareUrl(){return location.origin+location.pathname+"?view="+currentUser.id}
+function updateShareUI(){
+const on=!!(currentProfile&&currentProfile.share_public);
+$("shareToggle").textContent=on?"Turn off public link":"Turn on public link";
+$("shareBox").classList.toggle("hidden",!on);
+if(on)$("shareLink").value=shareUrl();
+}
+$("shareToggle").onclick=async()=>{
+const on=!!(currentProfile&&currentProfile.share_public),next=!on;
+$("shareMsg").style.color="var(--todo)";$("shareMsg").textContent="";
+const{data,error}=await sb.from("profiles").update({share_public:next}).eq("id",currentUser.id).select("id");
+if(error||!data||!data.length){$("shareMsg").textContent="Could not change sharing"+(error?": "+error.message:". Run the SQL setup in Supabase first.");return}
+currentProfile.share_public=next;updateShareUI();
+$("shareMsg").style.color="var(--done)";$("shareMsg").textContent=next?"Public link is ON. Copy it and send it.":"Public link is OFF.";
+};
+$("shareCopy").onclick=()=>{$("shareLink").select();navigator.clipboard.writeText($("shareLink").value).then(()=>{$("shareMsg").style.color="var(--done)";$("shareMsg").textContent="Link copied"},()=>{$("shareMsg").textContent="Press Ctrl+C to copy"})};
+
+/* ===== VIEWER ACCESS ===== */
+async function loadViewerAccess(){
+const{data,error}=await sb.from("viewer_access").select("*").order("created_at",{ascending:true});
+if(error)return;
+const myEmail=(currentProfile?.email||currentUser.email||"").toLowerCase();
+const myViewers=(data||[]).filter(r=>r.owner_id===currentUser.id);
+const sharedWithMe=(data||[]).filter(r=>r.owner_id!==currentUser.id&&String(r.viewer_email||"").toLowerCase()===myEmail);
+const vl=$("viewerList");vl.textContent="";
+if(!myViewers.length){const s=document.createElement("span");s.style.cssText="font-size:.84rem;color:var(--muted)";s.textContent="No viewers added yet.";vl.appendChild(s)}
+else myViewers.forEach(v=>{
+const chip=document.createElement("span");chip.className="chip";
+chip.appendChild(document.createTextNode(v.viewer_email+" "));
+const x=document.createElement("button");x.type="button";x.title="Revoke";x.textContent="✕";x.style.cssText="border:none;background:none;padding:0 4px;color:var(--todo)";
+x.onclick=async()=>{await sb.from("viewer_access").delete().eq("id",v.id);await loadViewerAccess()};
+chip.appendChild(x);vl.appendChild(chip)});
+const prev=$("workspaceSelect").value||currentUser.id;
+const options=[{id:currentUser.id,label:`${currentProfile?.full_name||"My Workspace"} (My Notes)`},...sharedWithMe.map(s=>({id:s.owner_id,label:`${s.owner_name} (${s.owner_email}) — View Only`}))];
+const sel=$("workspaceSelect");sel.textContent="";
+options.forEach(o=>{const op=document.createElement("option");op.value=o.id;op.textContent=o.label;sel.appendChild(op)});
+sel.value=options.some(o=>o.id===prev)?prev:currentUser.id;
+updateEntryVisibility();
+}
+function updateEntryVisibility(){$("entry").classList.toggle("hidden",$("workspaceSelect").value!==currentUser.id)}
+$("grantViewerForm").onsubmit=async(e)=>{
+e.preventDefault();$("viewerMsg").textContent="";
+const viewerEmail=$("viewerEmailInput").value.trim().toLowerCase(),myEmail=(currentProfile?.email||currentUser.email||"").toLowerCase();
+if(!viewerEmail||viewerEmail===myEmail){$("viewerMsg").style.color="var(--todo)";$("viewerMsg").textContent="Enter a different email address.";return}
+const{error}=await sb.from("viewer_access").insert({owner_id:currentUser.id,owner_name:currentProfile?.full_name||myEmail.split("@")[0],owner_email:myEmail,viewer_email:viewerEmail});
+if(error){$("viewerMsg").style.color="var(--todo)";$("viewerMsg").textContent=error.message;return}
+$("viewerEmailInput").value="";$("viewerMsg").style.color="var(--done)";$("viewerMsg").textContent=`Viewer access granted to ${viewerEmail}.`;
+await loadViewerAccess();
+};
+
+/* ===== NOTES ===== */
+async function loadNotes(ownerId){
+let q=sb.from("daily_notes").select("*");
+if(ownerId)q=q.eq("user_id",ownerId);
+const{data,error}=await q.order("note_date",{ascending:false}).order("updated_at",{ascending:false});
+if(error){flash("Could not load notes: "+error.message,true);return}
+notes=(data||[]).map(row=>({id:row.id,userId:row.user_id,authorName:row.author_name,authorEmail:row.author_email,date:row.note_date,title:row.task_completed,cat:row.category||"",note:row.notes_text||"",draw:row.drawing_data||"",drawH:row.drawing_height||0,updated:new Date(row.updated_at||row.created_at||Date.now()).getTime()}));
+render();
+}
+function visible(){
+const owner=$("workspaceSelect").value||currentUser.id,all=$("v").value==="all",d=$("d").value,q=$("q").value.trim().toLowerCase();
+return notes.filter(t=>{
+if(t.userId!==owner)return false;
+if(!all&&t.date!==d)return false;
+return !q||(t.title+" "+t.cat+" "+t.note+" "+t.authorName).toLowerCase().includes(q);
+});
+}
+function render(){
+if(!currentUser)return;
+const owner=$("workspaceSelect").value||currentUser.id,ownerNotes=notes.filter(t=>t.userId===owner),items=visible(),list=$("list"),all=$("v").value==="all";
+$("dw").style.display=all?"none":"";list.textContent="";
+const days={};ownerNotes.forEach(t=>{days[t.date]=1});
+$("stats").textContent="";
+[["Notes shown",items.length],["Total notes",ownerNotes.length],["Days logged",Object.keys(days).length]].forEach(x=>{const c=document.createElement("span");c.className="chip";c.textContent=`${x[0]}: ${x[1]}`;$("stats").appendChild(c)});
+if(!items.length){const e=document.createElement("div");e.className="card empty";e.textContent=all?"No notes yet.":`No notes for ${nice($("d").value)} yet.`;list.appendChild(e);return}
+let last="";
+items.forEach(t=>{
+if(all&&t.date!==last){const h=document.createElement("div");h.className="day";h.textContent=nice(t.date);list.appendChild(h);last=t.date}
+const card=document.createElement("div");card.className="card task";
+const b=document.createElement("div");b.className="body";
+const l1=document.createElement("div");l1.className="lbl";l1.style.marginTop="0";l1.textContent=`Task completed · ${t.authorName}`;b.appendChild(l1);
+const ti=document.createElement("div");ti.className="title";ti.textContent=t.title;b.appendChild(ti);
+if(t.note||t.drawH){
+const l2=document.createElement("div");l2.className="lbl";l2.textContent="Notes";b.appendChild(l2);
+const n=document.createElement("div");n.className="note";n.textContent=t.note||"";
+if(t.drawH&&String(t.draw).startsWith("data:image/")){
+const bx=document.createElement("div");bx.className="padv";bx.style.aspectRatio=`1000 / ${t.drawH}`;bx.appendChild(n);
+const ov=document.createElement("img");ov.className="ov";ov.alt="Drawing";ov.src=t.draw;bx.appendChild(ov);b.appendChild(bx);
+}else b.appendChild(n);
+}
+if(t.draw&&!t.drawH&&String(t.draw).startsWith("data:image/")){
+const l3=document.createElement("div");l3.className="lbl";l3.textContent="Drawing";b.appendChild(l3);
+const im=document.createElement("img");im.className="drawimg";im.alt="Drawing";im.src=t.draw;b.appendChild(im);
+}
+const m=document.createElement("div");m.className="meta";
+m.textContent=(t.cat?`${t.cat} · `:"")+"Updated "+new Date(t.updated).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});b.appendChild(m);
+if(t.userId===currentUser.id){
+const ed=document.createElement("button");ed.className="del";ed.textContent="✎ Edit";
+ed.onclick=()=>{editId=t.id;$("t").value=t.title;$("c").value=t.cat||"";$("noteDateInput").value=t.date;$("n").value=t.note||"";$("add").textContent="Save changes";$("cancel").style.display="";loadDraw(t.draw,t.drawH);grow();window.scrollTo({top:0,behavior:"smooth"});$("t").focus()};
+const del=document.createElement("button");del.className="del";del.textContent="✕";del.title="Delete";
+del.onclick=async()=>{
+if(!confirm("Delete this note?"))return;
+const{error}=await sb.from("daily_notes").delete().eq("id",t.id).eq("user_id",currentUser.id);
+if(error){flash("Could not delete: "+error.message,true);return}
+await loadNotes();flash("Note deleted");
+};
+const side=document.createElement("div");side.style.cssText="display:flex;gap:6px;margin-top:4px";side.appendChild(ed);side.appendChild(del);b.appendChild(side);
+}
+card.appendChild(b);list.appendChild(card);
+});
+}
+function resetForm(){editId=null;$("t").value="";$("c").value="";$("noteDateInput").value=today();$("n").value="";$("add").textContent="Save note";$("cancel").style.display="none";clearDraw(true);grow()}
+
+$("add").onclick=async()=>{
+const title=$("t").value.trim();
+if(!title){flash("Please write the task you completed",true);$("t").focus();return}
+const cat=$("c").value.trim(),noteBody=$("n").value.trim(),entryDate=$("noteDateInput").value||today(),dd=getDraw(),drawHeight=dd?cv.height:0;
+const authorName=currentProfile?.full_name||currentUser.email.split("@")[0],authorEmail=(currentProfile?.email||currentUser.email).toLowerCase();
+if(editId){
+const payload={note_date:entryDate,task_completed:title,category:cat,notes_text:noteBody,author_name:authorName,updated_at:new Date().toISOString(),drawing_data:dd||null,drawing_height:dd?drawHeight:null};
+const{error}=await sb.from("daily_notes").update(payload).eq("id",editId).eq("user_id",currentUser.id);
+if(error){flash("Could not save changes: "+error.message,true);return}
+resetForm();await loadNotes();flash("Changes saved");return;
+}
+const{error}=await sb.from("daily_notes").insert({user_id:currentUser.id,author_name:authorName,author_email:authorEmail,note_date:entryDate,task_completed:title,category:cat,notes_text:noteBody,drawing_data:dd||null,drawing_height:drawHeight||null});
+if(error){flash("Could not save note: "+error.message,true);return}
+resetForm();await loadNotes();flash("Note saved");
+};
+$("cancel").onclick=resetForm;
+$("workspaceSelect").onchange=()=>{updateEntryVisibility();render()};
+$("today").onclick=()=>{$("v").value="day";$("d").value=today();render()};
+$("d").onchange=render;$("q").oninput=render;$("v").onchange=render;
+$("copy").onclick=()=>{
+const items=visible();
+if(!items.length){flash("Nothing to copy",true);return}
+let last="",txt="Daily work & learning report\n";
+items.forEach(t=>{
+if(t.date!==last){txt+=`\n${nice(t.date)}\n`;last=t.date}
+txt+=`- [${t.authorName}] Task: ${t.title}`+(t.cat?` [${t.cat}]`:"")+(t.note?`\n  Notes: ${t.note.replace(/\n/g,"\n  ")}`:"")+(t.draw?"\n  [Drawing attached]":"")+"\n";
+});
+navigator.clipboard.writeText(txt).then(()=>flash("Report copied"),()=>flash("Copy not available",true));
+};
+
+/* ===== DRAWING ===== */
+const cv=$("cv"),cx=cv.getContext("2d"),pad=$("pad");
+let stack=[],down=false,erase=false,lx=0,ly=0;
+function setMode(on){cv.classList.toggle("on",on);$("tl").style.display=on?"flex":"none";$("drawToggle").textContent=on?"⌨ Back to typing":"✏️ Draw on notes";if(!on)down=false}
+function sync(){const w=pad.clientWidth,h=pad.clientHeight;if(!w||!h)return;const lh=Math.round(h*1000/w);if(lh===cv.height)return;const tmp=document.createElement("canvas");tmp.width=1000;tmp.height=cv.height;tmp.getContext("2d").drawImage(cv,0,0);cv.height=lh;cx.drawImage(tmp,0,0);stack=[]}
+function hasInk(){const d=cx.getImageData(0,0,cv.width,cv.height).data;for(let i=3;i<d.length;i+=4)if(d[i])return true;return false}
+function getDraw(){try{return hasInk()?cv.toDataURL("image/png"):""}catch(e){return ""}}
+function clearDraw(reset){cx.clearRect(0,0,cv.width,cv.height);stack=[];if(reset){setMode(false);$("n").style.minHeight=""}}
+function loadDraw(src,h){clearDraw(true);if(!src||!String(src).startsWith("data:image/")||!h)return;const im=new Image();im.onload=()=>{$("n").style.minHeight=Math.ceil(h*pad.clientWidth/1000)+"px";grow();sync();cx.drawImage(im,0,0)};im.src=src}
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+function stroke(x,y){cx.lineCap="round";cx.lineJoin="round";cx.globalCompositeOperation=erase?"destination-out":"source-over";cx.strokeStyle=$("col").value;cx.lineWidth=erase?$("size").value*3:+$("size").value;cx.beginPath();cx.moveTo(lx,ly);cx.lineTo(x+0.01,y);cx.stroke();lx=x;ly=y}
+cv.addEventListener("pointerdown",e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}if(stack.length>15)stack.shift();stack.push(cx.getImageData(0,0,cv.width,cv.height));down=true;const p=pos(e);lx=p[0];ly=p[1];stroke(lx,ly)});
+cv.addEventListener("pointermove",e=>{if(down){const p=pos(e);stroke(p[0],p[1])}});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>cv.addEventListener(ev,()=>{down=false}));
+$("drawToggle").onclick=()=>setMode(!cv.classList.contains("on"));
+$("pen").onclick=()=>{erase=false;$("pen").classList.add("on");$("eraser").classList.remove("on")};
+$("eraser").onclick=()=>{erase=true;$("eraser").classList.add("on");$("pen").classList.remove("on")};
+$("undo").onclick=()=>{const p=stack.pop();if(p)cx.putImageData(p,0,0)};
+$("clr").onclick=()=>{if(stack.length>15)stack.shift();stack.push(cx.getImageData(0,0,cv.width,cv.height));cx.clearRect(0,0,cv.width,cv.height);flash("Drawing cleared (Undo brings it back)")};
+if(window.ResizeObserver)new ResizeObserver(sync).observe(pad);
+window.addEventListener("resize",sync);setTimeout(sync,0);
+$("n").addEventListener("input",grow);
+$("d").value=today();$("noteDateInput").value=today();grow();
+
+/* ===== PUBLIC VIEW (anyone with ?view=ID link) ===== */
+async function startPublic(id){
+currentUser={id:"public"};currentProfile=null;
+$("authCard").classList.add("hidden");$("workspace").classList.remove("hidden");
+["entry","viewerPanel","signedBar","wsWrap"].forEach(x=>$(x).classList.add("hidden"));
+$("pubBanner").classList.remove("hidden");$("pubLogin").href=location.pathname;
+const sel=$("workspaceSelect");sel.textContent="";const op=document.createElement("option");op.value=id;sel.appendChild(op);sel.value=id;
+$("v").value="all";
+const{data:p}=await sb.from("profiles").select("full_name").eq("id",id).maybeSingle();
+$("pubTxt").textContent=p?`Read-only notes of ${p.full_name}`:"This link is not shared, or the owner turned it off.";
+await loadNotes(id);
+render();
+}
+
+sb.auth.onAuthStateChange(async(_event,session)=>{
+if(PUBID)return;
+if(session?.user){
+currentUser=session.user;
+const{data:prof}=await sb.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+currentProfile=prof||{id:currentUser.id,email:currentUser.email.toLowerCase(),full_name:currentUser.user_metadata?.full_name||currentUser.email.split("@")[0]};
+$("whoName").textContent=currentProfile.full_name;$("whoEmail").textContent=currentProfile.email;
+$("authCard").classList.add("hidden");$("workspace").classList.remove("hidden");
+updateShareUI();
+await Promise.all([loadViewerAccess(),loadNotes()]);
+}else{
+currentUser=null;currentProfile=null;notes=[];
+$("workspace").classList.add("hidden");$("authCard").classList.remove("hidden");
+}
+});
+if(PUBID)startPublic(PUBID);
 })();
 </script>
 </body>
 </html>
+
